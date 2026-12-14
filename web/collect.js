@@ -59,18 +59,81 @@
   const [code, storeName] = store;
 
   // ---------------------------------------------------------------- reading
+  // Audible serves different page layouts to computers and phones, so nothing below relies on one exact
+  // layout: each book is found by its Audible ID (ASIN), then its details are read from what is in that block.
   const parse = (html) => new DOMParser().parseFromString(html, "text/html");
-  const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
-  const names = (els) => [...els].map(text).filter(Boolean).join(", ");
+  const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
+  const text = (el) => (el ? clean(el.textContent) : "");
+  const names = (els) => [...new Set([...els].map(text).filter(Boolean))].join(", ");
   const pageUrl = (n) => `/library/titles?pageSize=20&page=${n}`;
+  const ASIN = /^[A-Z0-9]{10}$/;
 
   async function getPage(n) {
     const r = await fetch(pageUrl(n), { credentials: "same-origin" });
     if (!r.ok) throw new Error("Audible answered " + r.status);
     if (/\/(ap\/)?signin/.test(r.url)) return null;
     const doc = parse(await r.text());
-    return doc.querySelector("#adbl-library-content-main") ? doc : null;
+    if (doc.querySelector('form[name="signIn"], #ap_email, input[name="password"]')) return null;
+    return doc;
   }
+
+  // Which Audible ID does this element point to?
+  function asinOf(el) {
+    const id = el.getAttribute("id") || "";
+    let m = id.match(/^adbl-library-content-row-([A-Z0-9]{10})$/);
+    if (m) return m[1];
+    const d = el.getAttribute("data-asin");
+    if (d && ASIN.test(d)) return d;
+    if (el.tagName === "INPUT" && el.name === "asin" && ASIN.test(el.value)) return el.value;
+    const href = el.getAttribute("href") || "";
+    m = href.match(/\/pd\/(?:[^/?#]*\/)?([A-Z0-9]{10})(?:[/?#]|$)/) || href.match(/[?&]asin=([A-Z0-9]{10})/);
+    return m ? m[1] : "";
+  }
+
+  // One block per book: the largest element that mentions only that book's ID.
+  function findRows(doc) {
+    const scope = doc.querySelector("#adbl-library-content-main") || doc.querySelector("main") || doc.body;
+    if (!scope) return [];
+    const byId = [...scope.querySelectorAll('[id^="adbl-library-content-row-"]')].filter((el) => asinOf(el));
+    if (byId.length) return byId.map((el) => [asinOf(el), el]);
+    const marks = [...scope.querySelectorAll('[data-asin], a[href*="/pd/"], a[href*="asin="], input[name="asin"]')]
+      .map((el) => [asinOf(el), el]).filter(([a]) => a);
+    const seen = new Map(); // element -> set of IDs inside it
+    for (const [a, el] of marks) {
+      for (let p = el; p && p !== scope; p = p.parentElement) {
+        if (!seen.has(p)) seen.set(p, new Set());
+        seen.get(p).add(a);
+      }
+    }
+    const rows = new Map();
+    for (const [a, el] of marks) {
+      if (rows.has(a)) continue;
+      let row = el;
+      for (let p = el.parentElement; p && p !== scope && seen.get(p).size === 1; p = p.parentElement) row = p;
+      rows.set(a, row);
+    }
+    return [...rows];
+  }
+
+  // Visible bits of text inside a block, in reading order.
+  function bits(row, skipActions) {
+    const out = [];
+    const walk = (el) => {
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3) { const t = clean(n.nodeValue); if (t) out.push(t); }
+        else if (n.nodeType === 1) {
+          if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BUTTON|SELECT|OPTION)$/.test(n.tagName)) continue;
+          if (n.hidden || n.classList.contains("bc-pub-hidden") || /display:\s*none/.test(n.getAttribute("style") || "")) continue;
+          if (skipActions && n.tagName === "A" && /webplayer|asin=|download|cloudplayer/i.test(n.getAttribute("href") || "")) continue;
+          walk(n);
+        }
+      }
+    };
+    walk(row);
+    return out;
+  }
+  const FINISHED = /^(finished|beendet|abgeschlossen|terminé|terminado|finito|concluído|finalizado|完了|再生済み)$/i;
+  const TIME = /^(\d+\s*(h|hr|hrs|hours?|std\.?|時間)\.?\s*(and|und|et|y|e)?\s*)?(\d+\s*(m|min|mins|minutes?|分)\.?)?\s*(left|remaining|verbleibend|restant(e|es)?|rimanent[ei]|残り)?$/i;
 
   function minutesFrom(s) {
     // "15 hrs and 3 mins", "15h 3m", "15 Std. 3 Min.": hours first, then minutes.
@@ -80,73 +143,144 @@
     return 0;
   }
 
-  function readRow(row, order) {
-    const asinEl = row.querySelector("[data-asin]");
-    const asin = asinEl ? asinEl.getAttribute("data-asin") : "";
-    if (!/^[A-Za-z0-9]{6,16}$/.test(asin)) return null;
-    const titleEl = row.querySelector(":scope > div > div > div > div > span > ul > li:nth-child(1)")
-      || row.querySelector("ul li.bc-list-item") || row.querySelector('a[href*="/pd/"]');
-    const seriesEl = row.querySelector(".seriesLabel > span");
+  function readRow(asin, row, order) {
+    const pieces = bits(row);
+    const first = (...sels) => { for (const q of sels) { const el = row.querySelector(q); if (text(el)) return text(el); } return ""; };
+    // Title
+    let title = first(":scope > div > div > div > div > span > ul > li:nth-child(1)", ".bc-size-headline3", "h1", "h2", "h3", "h4",
+      '[class*="title" i]:not([class*="subtitle" i])');
+    if (!title) for (const a of row.querySelectorAll('a[href*="/pd/"]')) { if (text(a)) { title = text(a); break; } }
+    const imgs = [...row.querySelectorAll("img")];
+    if (!title) { const im = imgs.find((i) => clean(i.alt)); if (im) title = clean(im.alt); }
+    // Otherwise the first line that isn't a label, a time, a status or a button.
+    if (!title) title = bits(row, true).find((t) => t.length > 1 && /\p{L}/u.test(t) && !TIME.test(t) && !FINISHED.test(t) && !/%/.test(t)
+      && !/^(written by|by|narrated by|von|de|di|por|gesprochen von|lu par|narrado por|letto da|series|serie|reihe|length|länge)\b/i.test(t)
+      && !/^(all|audiobooks|podcasts|wish ?list|library|play|listen( now)?|download|more|options|sort|filter)$/i.test(t)) || "";
+    // People
+    let authors = names(row.querySelectorAll('.authorLabel a, a[href*="/author/"], a[href*="searchAuthor="]'));
+    let narrators = names(row.querySelectorAll('.narratorLabel a, a[href*="searchNarrator="]'));
+    const after = (re) => { for (const t of pieces) { const m = t.match(re); if (m && clean(m[1])) return clean(m[1]); } return ""; };
+    if (!authors) authors = after(/^(?:written )?by:?\s+(.+)$/i) || after(/^(?:von|de|di|por):?\s+(.+)$/i);
+    if (!narrators) narrators = after(/^narrated by:?\s+(.+)$/i) || after(/^(?:gesprochen von|lu par|narrado por|letto da):?\s+(.+)$/i);
+    // Series
     let series = "", seriesPos = "";
-    if (seriesEl) {
-      const a = seriesEl.querySelector("a");
+    const sEl = row.querySelector(".seriesLabel > span") || row.querySelector('a[href*="/series/"]')?.parentElement;
+    if (sEl) {
+      const a = sEl.querySelector("a");
       series = text(a);
-      const rest = text(seriesEl).replace(series, "");
-      const m = rest.match(/(\d+(?:\.\d+)?)/);
+      const m = text(sEl).replace(series, "").match(/(\d+(?:\.\d+)?)/);
       if (m) seriesPos = m[1];
     }
-    const img = row.querySelector("img.bc-image-inset-border");
-    let cover = img ? img.getAttribute("src") || "" : "";
-    if (/img-coverart-prod-unavailable/.test(cover)) cover = "";
-    const finished = !!row.querySelector('[id^="time-remaining-finished"]:not(.bc-pub-hidden)');
-    const bar = row.querySelector('[id^="time-remaining-display"] [role="progressbar"]');
-    let percent = 0;
+    // Cover
+    let cover = "";
+    for (const im of imgs) {
+      const src = im.getAttribute("src") || im.getAttribute("data-lazy") || im.getAttribute("data-src") || "";
+      if (/media-amazon|images-amazon|ssl-images/.test(src) && !/coverart-prod-unavailable|pixel|transparent/.test(src)) { cover = src; break; }
+    }
+    // Progress
+    const finished = !!row.querySelector('[id^="time-remaining-finished"]:not(.bc-pub-hidden)') || pieces.some((t) => FINISHED.test(t));
+    const bar = row.querySelector('[role="progressbar"]');
+    let percent = 0, started = false;
     if (bar) {
       const v = parseFloat(bar.getAttribute("aria-valuenow"));
-      const w = bar.querySelector("[style*='width']");
+      const w = bar.querySelector("[style*='width']") || (/width/.test(bar.getAttribute("style") || "") ? bar : null);
       percent = !isNaN(v) ? v : w ? parseFloat(w.style.width) || 0 : 0;
+      started = true;
     }
-    const remaining = text(row.querySelector('[id^="time-remaining"]:not(.bc-pub-hidden)'));
+    const pct = after(/^(\d{1,3})\s*%/);
+    if (!bar && pct) { percent = +pct; started = true; }
+    const timeText = text(row.querySelector('[id^="time-remaining"]:not(.bc-pub-hidden):not([id^="time-remaining-finished"])'))
+      || pieces.find((t) => t.length < 40 && /\d/.test(t) && TIME.test(t)) || "";
+    if (/left|remaining|verbleibend|restant|rimanent|残り/i.test(timeText)) started = true;
     const delivery = row.querySelector('input[name="contentDeliveryType"]');
     const type = row.querySelector('input[name="contentType"]');
     return {
-      asin, order,
-      title: text(titleEl), authors: names(row.querySelectorAll(".authorLabel a")),
-      narrators: names(row.querySelectorAll(".narratorLabel a")), series, seriesPos,
-      minutes: !bar && !finished ? minutesFrom(remaining) : 0, cover,
+      asin, order, title, authors, narrators, series, seriesPos,
+      minutes: !started && !finished ? minutesFrom(timeText) : 0, cover,
       percent: finished ? 100 : Math.round(Math.max(0, Math.min(100, percent))), finished,
       delivery: delivery ? delivery.value : "", type: type ? type.value : "",
     };
   }
 
   const items = [];
+  const have = new Set();
+  function readDoc(doc) {
+    let added = 0;
+    for (const [asin, row] of findRows(doc)) {
+      if (have.has(asin)) continue;
+      const it = readRow(asin, row, items.length);
+      if (!it.title) continue;
+      have.add(asin);
+      items.push(it);
+      added++;
+    }
+    return added;
+  }
+
+  let firstDoc = null;
   try {
     show(`Reading your ${storeName} library…`, [], 0);
-    const first = await getPage(1);
-    if (!first) {
+    firstDoc = await getPage(1);
+    if (!firstDoc) {
       show(`You're not signed in to ${location.hostname}. Sign in, open your Library, then tap the ShelfHop bookmark again.`,
         [["Go to my Library", () => { location.href = "/library/titles"; }], ["Close", () => host.remove(), true]]);
       return;
     }
-    const nums = [...first.querySelectorAll(".pagingElements .pageNumberElement")].map((e) => parseInt(text(e), 10)).filter((n) => n > 0);
-    const pages = nums.length ? Math.max(...nums) : 1;
-    for (let p = 1; p <= pages; p++) {
-      const doc = p === 1 ? first : await getPage(p);
-      if (!doc) break;
-      doc.querySelectorAll("#adbl-library-content-main > .adbl-library-content-row").forEach((row) => {
-        const it = readRow(row, items.length);
-        if (it && it.title) items.push(it);
-      });
-      show(`Reading your ${storeName} library… page ${p} of ${pages}`, [], p / pages);
-      if (p < pages) await new Promise((r) => setTimeout(r, 350)); // go easy on Audible
+    const nums = [...firstDoc.querySelectorAll(".pagingElements .pageNumberElement, .pagingElements a, [class*='paging'] a")]
+      .map((e) => parseInt(text(e), 10)).filter((n) => n > 0 && n < 1000);
+    let pages = nums.length ? Math.max(...nums) : 0; // 0: unknown, keep going until a page adds nothing new
+    for (let p = 1; p <= 500; p++) {
+      const doc = p === 1 ? firstDoc : await getPage(p);
+      if (!doc || !readDoc(doc)) break;
+      show(`Reading your ${storeName} library… ${items.length} books` + (pages ? `, page ${p} of ${pages}` : ""), [],
+        pages ? p / pages : 1 - 1 / (p + 1));
+      if (pages && p >= pages) break;
+      await new Promise((r) => setTimeout(r, 350)); // go easy on Audible
     }
+    // Last resort: read the Library page that is open right now.
+    if (!items.length && /^\/library/.test(location.pathname)) readDoc(document);
   } catch (e) {
     show("Couldn't read the library: " + e.message + ". Check your connection and try again.");
     return;
   }
   if (!items.length) {
-    show(`No books found in your ${storeName} library. If you have books there, Audible may have changed its pages. Please tell the ShelfHop developer.`);
+    show(`No books found in your ${storeName} library. If you have books there, Audible changed its pages. Tap "Copy details" and send them to the ShelfHop developer (it holds no password or account details).`,
+      [["Copy details", copyDetails], ["Close", () => host.remove(), true]]);
     return;
+  }
+
+  // A short sample of the page layout (book blocks only, no scripts), so the reader can be fixed.
+  function copyDetails() {
+    const live = /^\/library/.test(location.pathname) ? document : null;
+    const doc = live || firstDoc || document;
+    const box = doc.querySelector("#adbl-library-content-main") || doc.querySelector("main") || doc.body;
+    const copy = box.cloneNode(true);
+    copy.querySelectorAll("script,style,noscript,svg,template,iframe,#shelfhop-panel").forEach((e) => e.remove());
+    copy.querySelectorAll("*").forEach((e) => {
+      for (const a of [...e.attributes]) if (a.value.length > 160 || /^on/i.test(a.name)) e.removeAttribute(a.name);
+    });
+    const count = (q) => doc.querySelectorAll(q).length;
+    const report = [
+      "ShelfHop bookmark report", location.hostname + location.pathname, navigator.userAgent,
+      "read from: " + (live ? "open page" : "fetched page 1"),
+      "container: " + !!doc.querySelector("#adbl-library-content-main") +
+        ", rows: " + count(".adbl-library-content-row") + ", row ids: " + count('[id^="adbl-library-content-row-"]') +
+        ", data-asin: " + count("[data-asin]") + ", /pd/ links: " + count('a[href*="/pd/"]') + ", imgs: " + count("img"),
+      "", copy.outerHTML.replace(/\n\s*\n+/g, "\n").replace(/[ \t]{2,}/g, " ").slice(0, 12000),
+    ].join("\n");
+    const done = () => show("Copied. Paste it in your message to the ShelfHop developer.");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(report).then(done, () => manual(report));
+    else manual(report);
+  }
+  function manual(report) {
+    show("Select all the text below, copy it, and send it to the ShelfHop developer.");
+    const ta = document.createElement("textarea");
+    ta.value = report;
+    ta.readOnly = true;
+    ta.style.cssText = "width:100%;height:160px;font:12px monospace;margin-top:8px";
+    $("btns").before(ta);
+    ta.focus();
+    ta.select();
   }
 
   // ---------------------------------------------------------------- hand over
