@@ -52,9 +52,9 @@ flowchart LR
 | Platform | How | Link | Status |
 |---|---|---|---|
 | **Android** 10+ | Sideload the APK | [Latest release](https://github.com/intensivefootcream/shelfhop/releases/latest) | Working build; see [Compatibility](#compatibility) |
-| **Web viewer** (any browser, iPhone, iPad, computer) | Open the page, load a library file exported from the Android app | [intensivefootcream.github.io/shelfhop](https://intensivefootcream.github.io/shelfhop/) | Working (needs the Android app for the file) |
+| **Web** (iPhone, iPad, Mac, Windows, Chromebook) | Add the ShelfHop bookmark, tap it on each Audible site you're signed in to | [intensivefootcream.github.io/shelfhop](https://intensivefootcream.github.io/shelfhop/) | Preview: tested against sample Audible pages, not yet a real account |
 
-A browser can't sign in to Audible on its own without a server in the middle, so the web viewer shows a library file rather than signing in.
+No Android needed for the web version. A web page can't sign in to Audible by itself without a server, so the **ShelfHop bookmark** runs on Audible's own website, where you're already signed in. It reads your library pages there and hands the list to the ShelfHop page in your browser.
 
 ## Previews
 
@@ -79,11 +79,14 @@ A browser can't sign in to Audible on its own without a server in the middle, so
 
 If Play Protect warns about an unknown app, tap **More details → Install anyway**. ShelfHop isn't on Google Play.
 
-### Web viewer
+### Web (no Android needed)
 
-1. In the Android app, tap **⋮ → Export for the web viewer** and save `ShelfHop-library.json` somewhere you can reach from the other device (Drive, email, a cable).
-2. Open [intensivefootcream.github.io/shelfhop](https://intensivefootcream.github.io/shelfhop/) and tap **Open library file**, or drop the file on the page.
-3. Optional: install it (Chrome: **⋮ → Add to home screen** / **Install app**; Safari: **Share → Add to Home Screen**). It works offline.
+1. Open [intensivefootcream.github.io/shelfhop](https://intensivefootcream.github.io/shelfhop/).
+2. **Add the bookmark, once.** Computer: drag the yellow **📚 ShelfHop** button to your bookmarks bar. iPhone/iPad: tap **Copy bookmark code**, bookmark the page, then edit that bookmark and paste the code over its address.
+3. Open your Audible site (audible.com, audible.co.uk, …), signed in, and tap the bookmark. Tap **Add to ShelfHop**.
+4. Repeat step 3 on each country's Audible site. The books are merged in the ShelfHop page and stay in that browser.
+
+Android app users can still open the app's export file (**⋮ → Export for the web viewer**) on the page.
 
 ## Permissions and privacy
 
@@ -133,6 +136,12 @@ Go to **Settings → Apps → ShelfHop → Battery** and choose **Unrestricted**
 </details>
 
 <details>
+<summary>The bookmark says "No books found" or misses books</summary>
+
+The bookmark reads Audible's library web pages. If Audible changes those pages, it may stop working until ShelfHop is updated. Please open an issue. Use the Safari tab you collected in, not a ShelfHop icon on the home screen: the two keep separate storage on iPhone.
+</details>
+
+<details>
 <summary>The same book shows twice</summary>
 
 Books are matched on title and first author. If the two stores spell them differently (for example a different subtitle style), they stay separate.
@@ -174,7 +183,8 @@ No build step. Serve the `web/` folder with any static server, e.g. `python3 -m 
 | `.../PlaybackService.java` | Foreground service that keeps the player alive with the screen off |
 | `.../Vault.java` | Sign-in keys encrypted with an Android Keystore key; settings |
 | `.../Covers.java` | Cover pictures with a memory and disk cache |
-| `web/` | The web viewer: one `index.html`, manifest, service worker, icons |
+| `web/index.html` | The web page: merged list, search, bookmark setup guide, merging what the bookmark sends |
+| `web/collect.js` | The bookmark's code: reads one Audible store's library pages while you're signed in |
 | `.github/workflows/build.yml` | Tests and APK build on every push |
 
 ## Compatibility
@@ -186,7 +196,8 @@ No build step. Serve the `web/` folder with any static server, e.g. `python3 -m 
 | Audible web player inside the app | **Not yet tested**: it depends on Audible's site working in Android's WebView |
 | Jumping to your last spot | **Not yet tested** on a real book; the spot itself comes from Audible's own saved position |
 | Phones and tablets, portrait and landscape, Samsung DeX | 1 to 3 columns of books by screen width; search and filters on one row when there is room. Not yet tried on a device |
-| Web viewer | Tested in headless Chromium at phone and tablet sizes |
+| Web page | Tested in headless Chromium at phone and tablet sizes |
+| Bookmark | Tested against sample pages built like Audible's library pages; **not yet on a real Audible account** |
 
 ## Licence
 

@@ -69,6 +69,26 @@
   .copy .grow { font-size: 14px; }
   .note { color: var(--dim); font-size: 13px; margin-top: 10px; }
   .dfoot { display: flex; justify-content: flex-end; margin-top: 10px; }
+  [hidden] { display: none !important; }
+  .steps { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .step > * { min-width: 0; }
+  .step { display: flex; gap: 14px; background: var(--tint); border-radius: 14px; padding: 14px 16px; }
+  .step .n { flex: none; width: 32px; height: 32px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step p { margin: 6px 0; }
+  .step .s { white-space: normal; }
+  .bm { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--amber); color: #3A2A00; font-weight: 700; text-decoration: none; cursor: grab; margin: 4px 0; }
+  .ios, body.is-ios .desk { display: none; }
+  body.is-ios .ios { display: block; }
+  .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .m { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; font-size: 13px; }
+  .m .ui { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .m button { min-height: 44px; padding: 0 10px; font-size: 13px; }
+  .addr { display: inline-block; margin-top: 6px; padding: 2px 6px; border-radius: 6px; background: var(--tint); font-family: ui-monospace, monospace; font-size: 11px; }
+  .ic { display: inline-block; width: 22px; height: 22px; border-radius: 6px; background: var(--tint); text-align: center; }
+  .stores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .stores a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 14px; max-width: calc(100vw - 32px); box-shadow: 0 8px 30px rgba(0,0,0,.3); z-index: 10; }
+  @media (max-width: 420px) { .mini { grid-template-columns: 1fr; } }
   footer { margin-top: 32px; color: var(--dim); font-size: 13px; text-align: center; }
   footer a { color: var(--accent); }
   .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--amber); color: #3A2A00; font-weight: 600; margin-left: 6px; vertical-align: middle; }
@@ -82,29 +102,46 @@
   <header>
     <img src="icon-192.png" alt="">
     <h1>ShelfHop</h1>
-    <button class="flat" id="openBtn2" hidden>Open file</button>
+    <button class="flat" id="openBtn2" hidden>Add a country</button>
   </header>
 
   <section id="welcome">
-    <p class="promise">All your Audible libraries in one list: US, UK and every other country store.</p>
-    <div class="card">
-      <h2>How to use the web viewer</h2>
-      <ol>
-        <li>In the ShelfHop Android app, tap <b>⋮ → Export for the web viewer</b>.</li>
-        <li>Get the file to this device (Drive, email, cable, anything).</li>
-        <li>Open it here. It stays in this browser and is never uploaded.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h2>Why a file?</h2>
-      <p>A web page can't sign in to Audible on its own without a server in the middle, and ShelfHop has no server. The Android app does the sign-in on your device and hands this page just the list of books: no passwords or keys.</p>
-    </div>
-    <div class="drop" id="drop">Drop <b>ShelfHop-library.json</b> here</div>
+    <p class="promise">All your Audible libraries in one list: US, UK and every other country store. No app, no server.</p>
+    <div id="guide"></div>
     <div class="actions">
-      <button id="openBtn">Open library file</button>
       <button class="flat" id="demoBtn">Try with sample books</button>
+      <button class="flat" id="openBtn">Open a ShelfHop file</button>
     </div>
+    <div class="drop" id="drop">Using the Android app? Drop its <b>ShelfHop-library.json</b> here.</div>
   </section>
+
+  <template id="guideTpl">
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div class="grow">
+        <b>Add the ShelfHop bookmark</b> <span class="s">(once)</span>
+        <div class="desk">
+          <p class="s">Drag this button to your bookmarks bar:</p>
+          <a class="bm" draggable="true" title="Drag me to your bookmarks bar">📚 ShelfHop</a>
+          <p class="s">No bookmarks bar? Press Ctrl+Shift+B (Mac: ⌘+Shift+B).</p>
+        </div>
+        <div class="ios">
+          <div class="mini">
+            <div class="m"><button class="copy">Copy bookmark code</button><span class="s">a. Tap</span></div>
+            <div class="m"><div class="ui"><span class="ic">⬆︎</span> Share → <b>Add Bookmark</b> → Save</div><span class="s">b. Bookmark this page</span></div>
+            <div class="m"><div class="ui">Bookmarks → <b>Edit</b> → ShelfHop<br><span class="addr">javascript:(async…</span></div><span class="s">c. Edit it, paste over its address</span></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="step"><span class="n">2</span><div class="grow">
+        <b>Open your Audible site, signed in</b>
+        <div class="stores"></div>
+      </div></div>
+      <div class="step"><span class="n">3</span><div class="grow">
+        <b>Tap the bookmark there</b>, then <b>Add to ShelfHop</b>.
+        <p class="s">Do steps 2 and 3 once for each country you've bought from. Your books are merged here and stay in this browser only.</p>
+      </div></div>
+    </div>
+  </template>
 
   <section id="lib" hidden>
     <div class="summary" id="summary"></div>
@@ -197,6 +234,7 @@ function show() {
 function view() {
   const words = fold($("q").value.trim()).split(/\s+/).filter(Boolean);
   const store = $("store").value, hide = $("hideFinished").checked, sort = $("sort").value;
+  const firstOrder = b => Math.min(...b.copies.map(c => c.order ?? 1e9));
   const latest = b => b.copies.reduce((m, c) => (c.purchased || "") > m ? c.purchased : m, "");
   let out = lib.books.filter(b => {
     const stores = new Set(b.copies.map(c => c.store));
@@ -208,7 +246,7 @@ function view() {
   });
   const num = s => parseFloat(String(s || "").replace(/[^0-9.]/g, "")) || 9999;
   const cmp = {
-    recent: (a, b) => latest(b).localeCompare(latest(a)),
+    recent: (a, b) => latest(b).localeCompare(latest(a)) || firstOrder(a) - firstOrder(b),
     title: (a, b) => fold(a.title).localeCompare(fold(b.title)),
     author: (a, b) => fold(a.authors).localeCompare(fold(b.authors)) || fold(a.series).localeCompare(fold(b.series)) || num(a.seriesPos) - num(b.seriesPos),
     length: (a, b) => (b.minutes || 0) - (a.minutes || 0),
@@ -266,7 +304,10 @@ function details(b) {
 
 function readFile(f) {
   if (!f) return;
-  f.text().then(t => load(JSON.parse(t))).catch(e => alertBox(e.message || "Could not read that file."));
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data && data.type === "shelfhop-store") importStore(data); else load(data);
+  }).catch(e => alertBox(e.message || "Could not read that file."));
 }
 function alertBox(msg) {
   $("dlgBody").innerHTML = `<p>${esc(msg)}</p><div class="dfoot"><button class="flat" id="dlgClose">OK</button></div>`;
@@ -274,7 +315,15 @@ function alertBox(msg) {
   $("dlg").showModal();
 }
 
-$("openBtn").onclick = $("openBtn2").onclick = () => $("file").click();
+$("openBtn").onclick = () => $("file").click();
+$("openBtn2").onclick = () => {
+  $("dlgBody").innerHTML = `<p class="dtitle">Add books from another country</p><div id="g2"></div>
+    <div class="dfoot"><button class="flat" id="dlgFile">Open a ShelfHop file</button><button class="flat" id="dlgClose">Close</button></div>`;
+  renderGuide($("g2"));
+  $("dlgFile").onclick = () => { $("dlg").close(); $("file").click(); };
+  $("dlgClose").onclick = () => $("dlg").close();
+  $("dlg").showModal();
+};
 $("file").onchange = e => { readFile(e.target.files[0]); e.target.value = ""; };
 $("demoBtn").onclick = () => load(DEMO, true);
 $("forget").onclick = () => { localStorage.removeItem(KEY); lib = null; show(); };
@@ -288,6 +337,82 @@ const drop = $("drop");
 drop.addEventListener("drop", e => readFile(e.dataTransfer.files[0]));
 document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+
+// ---------------------------------------------------------------- bookmark
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+document.body.classList.toggle("is-ios", IS_IOS);
+let bookmarkCode = "";
+const bookmarkReady = fetch("collect.js").then(r => r.text()).then(src => {
+  const code = src.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
+  bookmarkCode = "javascript:" + encodeURIComponent(code);
+}).catch(() => {});
+
+function renderGuide(box) {
+  box.innerHTML = "";
+  box.appendChild($("guideTpl").content.cloneNode(true));
+  box.querySelector(".stores").innerHTML = MARKETS.map(m =>
+    `<a href="https://www.audible.${m.domain}/library/titles" target="_blank" rel="noopener noreferrer">${m.flag} audible.${m.domain}</a>`).join("");
+  const bm = box.querySelector(".bm");
+  bookmarkReady.then(() => { if (bookmarkCode) bm.href = bookmarkCode; });
+  bm.addEventListener("click", e => { e.preventDefault(); toast("Drag this button to your bookmarks bar, then use it on your Audible site."); });
+  box.querySelector(".copy").onclick = async () => {
+    if (!bookmarkCode) await bookmarkReady;
+    try { await navigator.clipboard.writeText(bookmarkCode); toast("Copied. Now bookmark this page and paste over its address."); }
+    catch (e) { alertBox("Copy didn't work in this browser. Long-press here, Select All, Copy:\n\n" + bookmarkCode); }
+  };
+}
+
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 5000);
+}
+
+// One store's library, from the bookmark: replaces that store's books, keeps the others.
+function importStore(data) {
+  const m = MARKETS.find(x => x.code === data.store);
+  if (!m || !Array.isArray(data.items)) throw new Error("That isn't a ShelfHop store file.");
+  const base = lib && !isDemo ? lib : { app: "ShelfHop", format: 1, books: [] };
+  base.books.forEach(b => b.copies = b.copies.filter(c => c.store !== m.code));
+  base.books = base.books.filter(b => b.copies.length);
+  const byKey = new Map(base.books.map(b => [keyOf(b.title || "", b.authors || ""), b]));
+  let n = 0;
+  data.items.forEach(it => {
+    const asin = safeAsin(it.asin);
+    if (!asin || !it.title) return;
+    const k = keyOf(String(it.title), String(it.authors || ""));
+    let b = byKey.get(k);
+    if (!b) {
+      b = { title: String(it.title), subtitle: "", authors: String(it.authors || ""), narrators: String(it.narrators || ""),
+        series: String(it.series || ""), seriesPos: String(it.seriesPos || ""), minutes: +it.minutes || 0,
+        cover: safeImg(String(it.cover || "")), language: "", type: String(it.type || ""), copies: [] };
+      byKey.set(k, b); base.books.push(b);
+    } else {
+      if (!b.cover) b.cover = safeImg(String(it.cover || ""));
+      if (!b.minutes) b.minutes = +it.minutes || 0;
+      if (!b.narrators) b.narrators = String(it.narrators || "");
+    }
+    if (b.copies.some(c => c.store === m.code && c.asin === asin)) return;
+    b.copies.push({ store: m.code, asin, purchased: "", order: +it.order || 0, percent: Math.max(0, Math.min(100, +it.percent || 0)),
+      finished: !!it.finished, delivery: String(it.delivery || "") });
+    n++;
+  });
+  base.collected = Object.assign({}, base.collected, { [m.code]: data.collected || new Date().toISOString() });
+  base.synced = data.collected || new Date().toISOString();
+  load(base);
+  toast(`Added ${n} books from ${m.flag} ${m.name}.`);
+}
+
+// The bookmark opens this page and hands over the books with postMessage.
+const AUDIBLE_ORIGIN = /^https:\/\/www\.audible\.(com|co\.uk|ca|com\.au|de|fr|it|es|in|co\.jp|com\.br)$/;
+window.addEventListener("message", e => {
+  if (!AUDIBLE_ORIGIN.test(e.origin) || !e.data || e.data.type !== "shelfhop-store") return;
+  try {
+    importStore(e.data);
+    e.source.postMessage({ type: "shelfhop-ack" }, e.origin);
+  } catch (err) { alertBox(err.message); }
+});
 
 // A cover that can't load (offline, blocked) becomes the letter tile.
 document.addEventListener("error", e => {
@@ -311,6 +436,7 @@ const DEMO = { app: "ShelfHop", format: 1, synced: new Date().toISOString(), boo
 ].map(([title, subtitle, authors, narrators, series, seriesPos, minutes, copies]) => ({ title, subtitle, authors, narrators, series, seriesPos, minutes, cover: "",
   copies: copies.map(([store, asin, d, percent, finished]) => ({ store, asin, purchased: d + "T12:00:00Z", percent, finished, delivery: "SinglePartBook" })) })) };
 
+renderGuide($("guide"));
 try { const saved = localStorage.getItem(KEY); if (saved) load(JSON.parse(saved)); } catch (e) { localStorage.removeItem(KEY); }
 show();
 
