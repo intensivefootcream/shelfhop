@@ -159,7 +159,7 @@ Release signing reads `SHELFHOP_KEYSTORE`, `SHELFHOP_KEYSTORE_PASSWORD` and `SHE
 
 ### Web viewer
 
-No build step. Serve the `web/` folder with any static server, e.g. `python3 -m http.server -d web`.
+No build step. Serve the `web/` folder with any static server, e.g. `python3 -m http.server -d web`. The `pages.yml` workflow publishes it to GitHub Pages (Settings → Pages → Source: **GitHub Actions**).
 
 ### How the code is organised
 
