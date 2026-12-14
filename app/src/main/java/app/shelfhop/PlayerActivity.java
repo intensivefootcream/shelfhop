@@ -56,8 +56,13 @@ public class PlayerActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(DESKTOP_UA);
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
+        // Lay the page out at the screen's own width (like a narrow browser window),
+        // portrait or landscape, instead of shrinking a computer-sized page.
+        s.setUseWideViewPort(false);
+        s.setLoadWithOverviewMode(false);
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
         s.setSupportMultipleWindows(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setWebViewClient(new WebViewClient() {

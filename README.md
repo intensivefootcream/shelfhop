@@ -185,7 +185,7 @@ No build step. Serve the `web/` folder with any static server, e.g. `python3 -m 
 | Real sign-in and library reading against Audible | **Not yet tested on a real device or account** at release time |
 | Audible web player inside the app | **Not yet tested**: it depends on Audible's site working in Android's WebView |
 | Jumping to your last spot | **Not yet tested** on a real book; the spot itself comes from Audible's own saved position |
-| Samsung DeX, large tablets | Layout is a centred column up to 720 dp wide; not yet tried on a device |
+| Phones and tablets, portrait and landscape, Samsung DeX | 1 to 3 columns of books by screen width; search and filters on one row when there is room. Not yet tried on a device |
 | Web viewer | Tested in headless Chromium at phone and tablet sizes |
 
 ## Licence

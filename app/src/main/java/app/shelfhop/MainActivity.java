@@ -31,7 +31,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.GridView;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -77,6 +77,10 @@ public class MainActivity extends Activity {
     private Spinner sortSpinner;
     private CheckBox hideFinished;
     private BookAdapter adapter;
+    private GridView grid;
+    private LinearLayout controls;
+    private Boolean controlsWide;
+    private int lastWidth;
     private final List<String> storeCodes = new ArrayList<>();
     private boolean syncing;
 
@@ -178,13 +182,8 @@ public class MainActivity extends Activity {
                 applyFilter();
             }
         });
-        pane.addView(search, matchWrap());
 
-        LinearLayout filters = new LinearLayout(this);
-        filters.setOrientation(LinearLayout.HORIZONTAL);
-        filters.setGravity(Gravity.CENTER_VERTICAL);
         storeSpinner = new Spinner(this);
-        filters.addView(storeSpinner, new LinearLayout.LayoutParams(0, px(52), 1.2f));
         sortSpinner = new Spinner(this);
         ArrayAdapter<String> sorts = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
                 new String[]{getString(R.string.sort_recent), getString(R.string.sort_title),
@@ -192,8 +191,6 @@ public class MainActivity extends Activity {
         sorts.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sortSpinner.setAdapter(sorts);
         sortSpinner.setSelection(vault.getInt("sort", 0));
-        filters.addView(sortSpinner, new LinearLayout.LayoutParams(0, px(52), 1f));
-        pane.addView(filters, matchWrap());
 
         AdapterView.OnItemSelectedListener onPick = new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
@@ -213,30 +210,75 @@ public class MainActivity extends Activity {
             vault.putBool("hideFinished", on);
             applyFilter();
         });
-        pane.addView(hideFinished);
+        controls = new LinearLayout(this);
+        pane.addView(controls, matchWrap());
+        arrangeControls(false);
 
         status = text("", 13, false);
         status.setAlpha(0.75f);
         status.setVisibility(View.GONE);
         pane.addView(status);
 
-        ListView list = new ListView(this);
-        list.setDividerHeight(0);
-        list.setClipToPadding(false);
-        list.setPadding(0, px(4), 0, px(24));
+        grid = new GridView(this);
+        grid.setNumColumns(1);
+        grid.setHorizontalSpacing(px(16));
+        grid.setVerticalSpacing(0);
+        grid.setClipToPadding(false);
+        grid.setPadding(0, px(4), 0, px(24));
+        grid.setSelector(android.R.color.transparent);
+        grid.setDrawSelectorOnTop(false);
         adapter = new BookAdapter();
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, pos, id) -> showBook(shown.get(pos)));
-        list.setEmptyView(null);
-        pane.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener((p, v, pos, id) -> showBook(shown.get(pos)));
+        pane.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         return pane;
     }
 
+    /**
+     * Fits the screen in any size and orientation: one column of books on a phone,
+     * two or three on a tablet or in DeX, and search and filters on one row when
+     * there's room (which also saves height on a phone held sideways).
+     */
     private void limitWidth(int width) {
-        int max = px(720);
+        if (width <= 0) return;
+        lastWidth = width;
+        boolean showingLibrary = libraryPane.getVisibility() == View.VISIBLE;
+        int max = px(showingLibrary ? 1280 : 680);
         int side = Math.max(px(16), (width - max) / 2);
-        if (col.getPaddingLeft() != side) {
-            col.post(() -> col.setPadding(side, col.getPaddingTop(), side, 0));
+        int content = width - 2 * side;
+        int cols = Math.max(1, Math.min(3, content / px(380)));
+        boolean wide = content >= px(600);
+        col.post(() -> {
+            if (col.getPaddingLeft() != side) col.setPadding(side, col.getPaddingTop(), side, 0);
+            if (grid.getNumColumns() != cols) grid.setNumColumns(cols);
+            arrangeControls(wide);
+        });
+    }
+
+    private void arrangeControls(boolean wide) {
+        if (controlsWide != null && controlsWide == wide) return;
+        controlsWide = wide;
+        View[] views = {search, storeSpinner, sortSpinner, hideFinished};
+        for (View v : views) {
+            if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+        }
+        controls.removeAllViews();
+        controls.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        if (wide) {
+            controls.addView(search, new LinearLayout.LayoutParams(0, px(52), 2f));
+            controls.addView(storeSpinner, new LinearLayout.LayoutParams(0, px(52), 1.3f));
+            controls.addView(sortSpinner, new LinearLayout.LayoutParams(0, px(52), 1.1f));
+            controls.addView(hideFinished, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            controls.addView(search, matchWrap());
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.addView(storeSpinner, new LinearLayout.LayoutParams(0, px(52), 1.2f));
+            row.addView(sortSpinner, new LinearLayout.LayoutParams(0, px(52), 1f));
+            controls.addView(row, matchWrap());
+            controls.addView(hideFinished, matchWrap());
         }
     }
 
@@ -247,6 +289,7 @@ public class MainActivity extends Activity {
         boolean hasBooks = !library.books.isEmpty();
         welcome.setVisibility(signedIn || hasBooks ? View.GONE : View.VISIBLE);
         libraryPane.setVisibility(signedIn || hasBooks ? View.VISIBLE : View.GONE);
+        limitWidth(lastWidth);
 
         // Store filter: all, in several stores, then every store that has books.
         String previous = storeSpinner.getSelectedItemPosition() >= 0

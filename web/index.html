@@ -73,6 +73,8 @@
   footer a { color: var(--accent); }
   .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--amber); color: #3A2A00; font-weight: 600; margin-left: 6px; vertical-align: middle; }
   @media (min-width: 700px) { .controls { grid-template-columns: 1.8fr 1.2fr 1.2fr; } .controls input[type=search] { grid-column: auto; } }
+  /* Tablets, DeX and computers: wider page and books in columns. */
+  @media (min-width: 800px) { body.has-lib main { max-width: 1280px; } ul.books { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 16px; } }
 </style>
 </head>
 <body>
@@ -176,6 +178,7 @@ function show() {
   $("welcome").hidden = !!lib;
   $("lib").hidden = !lib;
   $("openBtn2").hidden = !lib;
+  document.body.classList.toggle("has-lib", !!lib);
   if (!lib) return;
   const per = {};
   lib.books.forEach(b => new Set(b.copies.map(c => c.store)).forEach(s => per[s] = (per[s] || 0) + 1));
