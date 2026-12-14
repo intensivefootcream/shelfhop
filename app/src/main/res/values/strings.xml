@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShelfHop</string>
+    <string name="promise">All your Audible libraries in one list: US, UK and every other country store.</string>
+    <string name="menu">Menu</string>
+
+    <!-- Welcome -->
+    <string name="how_title">How it works</string>
+    <string name="how_body">1. Sign in on Amazon\'s own page, once.\n2. ShelfHop reads your library from every Audible country store and merges it into one list. The same book bought in two stores shows once, with both flags.\n3. Tap Play to listen in Audible\'s own player for that country. No signing out and back in.</string>
+    <string name="privacy_title">Private by design</string>
+    <string name="privacy_short">ShelfHop talks only to Amazon and Audible, straight from this device. No ShelfHop server, no tracking, no ads. Your sign-in keys are encrypted with this device\'s own key store. ShelfHop never sees your password.</string>
+    <string name="sign_in">Sign in with Amazon / Audible</string>
+
+    <!-- Library -->
+    <string name="search_hint">Search title, author, narrator, series</string>
+    <string name="sort_recent">Recently bought</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_author">Author and series</string>
+    <string name="sort_length">Longest first</string>
+    <string name="hide_finished">Hide finished books</string>
+    <string name="all_stores">All stores (%1$d)</string>
+    <string name="multi_stores">In more than one store (%1$d)</string>
+    <string name="summary">%1$d books  ·  %2$s\n%3$s</string>
+    <string name="summary_empty">No books yet. Tap ⋮ then Sync now.</string>
+    <string name="never_synced">Not synced yet</string>
+    <string name="synced_at">Synced %1$s</string>
+    <string name="syncing">Syncing…</string>
+    <string name="syncing_store">Reading %1$s…</string>
+    <string name="sync_failed">Could not reach any Audible store. Check the internet connection, then try ⋮ → Sync now. If it keeps failing, sign out and sign in again under ⋮ → Accounts.</string>
+    <string name="sync_partial">Some stores could not be read this time, so their books may be missing:\n%1$s</string>
+    <string name="finished">✓ Finished</string>
+    <string name="percent_done">%1$d%% listened</string>
+    <string name="not_started">Not started</string>
+
+    <!-- Book -->
+    <string name="by">by %1$s</string>
+    <string name="narrated_by">Narrated by %1$s</string>
+    <string name="series_book">%1$s, book %2$s</string>
+    <string name="in_your_stores">In your stores</string>
+    <string name="store_page">Store page</string>
+    <string name="play">Play</string>
+    <string name="play_note">Play opens Audible\'s own web player for that country, signed in with your account. Your place in the book is kept by Audible, as in its app.</string>
+    <string name="open_audible_app">Audible app</string>
+    <string name="close">Close</string>
+
+    <!-- Menu -->
+    <string name="menu_sync">Sync now</string>
+    <string name="menu_accounts">Accounts</string>
+    <string name="menu_stores">Stores to check</string>
+    <string name="menu_export">Export for the web viewer</string>
+    <string name="menu_web">Open the web viewer</string>
+    <string name="menu_play_in_browser">Play in my browser instead</string>
+    <string name="menu_play_in_app">Play inside ShelfHop</string>
+    <string name="menu_about">About and privacy</string>
+    <string name="now_browser">Play now opens your browser.</string>
+    <string name="now_in_app">Play now opens inside ShelfHop.</string>
+    <string name="stores_title">Stores to check</string>
+    <string name="save_and_sync">Save and sync</string>
+
+    <!-- Accounts -->
+    <string name="choose_country">Where do you sign in to Amazon?</string>
+    <string name="no_accounts">No account signed in.</string>
+    <string name="accounts_note">One sign-in covers every country store of that account. Add another account only if you have a separate Amazon login for another country.</string>
+    <string name="add_account">Add account</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_title">Sign out of this account?</string>
+    <string name="sign_out_body">ShelfHop removes itself from your Amazon devices and deletes its keys on this device. Your Audible library is not touched.</string>
+    <string name="signed_out">Signed out.</string>
+    <string name="signed_out_local">Signed out on this device. Amazon could not be reached (%1$s), so you can also remove ShelfHop under Manage Your Content and Devices → Devices on Amazon.</string>
+
+    <!-- Sign-in page -->
+    <string name="signin_title">Sign in · %1$s</string>
+    <string name="signin_loading">Opening Amazon\'s sign-in page…</string>
+    <string name="signin_registering">Signed in. Adding ShelfHop to your devices…</string>
+    <string name="signin_failed">Sign-in did not finish:\n%1$s\n\nTap to go back and try again.</string>
+
+    <!-- Export -->
+    <string name="nothing_to_export">Sync your library first.</string>
+    <string name="no_file_picker">No file picker found on this device.</string>
+    <string name="exported">Saved %1$d books. Open the file in the ShelfHop web viewer.</string>
+    <string name="export_failed">Could not save the file: %1$s</string>
+
+    <!-- Player -->
+    <string name="channel_playback">Playing</string>
+    <string name="playing_text">Audible player open in ShelfHop. Tap to return.</string>
+    <string name="no_browser">No browser found on this device.</string>
+
+    <!-- About -->
+    <string name="source_code">Source code</string>
+    <string name="about_body">ShelfHop %1$s\n\nWhat it does: reads your Audible library from each country store and merges it into one list. Play opens Audible\'s own web player.\n\nWhat it talks to: only Amazon (sign-in) and Audible (library, player, cover pictures), straight from this device. There is no ShelfHop server.\n\nWhat it stores: your sign-in keys, encrypted with this device\'s key store, and a copy of your library list. Nothing else, and nothing is sent anywhere else.\n\nWhat it does not do: it never sees your password, never downloads or decrypts audio files, and has no ads or tracking.\n\nNot made by or affiliated with Audible or Amazon. Audible has no public API, so ShelfHop uses the same sign-in that Audible\'s apps use. Audible can change this at any time.\n\nMIT licence · © intensivefootcream</string>
+</resources>

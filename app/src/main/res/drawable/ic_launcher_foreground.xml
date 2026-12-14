@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same drawing as docs/images/logo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.66" android:scaleY="0.66" android:pivotX="256" android:pivotY="256">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M124,214 h42 a12,12 0 0 1 12,12 v136 a12,12 0 0 1 -12,12 h-42 a12,12 0 0 1 -12,-12 v-136 a12,12 0 0 1 12,-12 z M202,178 h42 a12,12 0 0 1 12,12 v172 a12,12 0 0 1 -12,12 h-42 a12,12 0 0 1 -12,-12 v-172 a12,12 0 0 1 12,-12 z M105,374 h302 a13,13 0 0 1 13,13 v0 a13,13 0 0 1 -13,13 h-302 a13,13 0 0 1 -13,-13 v-0 a13,13 0 0 1 13,-13 z" />
+        <group android:rotation="-16" android:pivotX="376" android:pivotY="374"><path android:fillColor="#FFFFFFFF" android:pathData="M322,204 h42 a12,12 0 0 1 12,12 v146 a12,12 0 0 1 -12,12 h-42 a12,12 0 0 1 -12,-12 v-146 a12,12 0 0 1 12,-12 z" />
+        <path android:fillColor="#FF6E4FF0" android:pathData="M310,234 h66 v12 h-66 z M310,334 h66 v12 h-66 z" />
+        </group>
+        <path android:fillColor="#FF6E4FF0" android:pathData="M112,244 h66 v12 h-66 z M112,334 h66 v12 h-66 z M190,208 h66 v12 h-66 z M190,334 h66 v12 h-66 z" />
+        <path android:strokeColor="#FFFFC24B" android:strokeWidth="24" android:strokeLineCap="round" android:pathData="M145,196 C160,100 290,74 330,158" />
+        <path android:fillColor="#FFFFC24B" android:strokeColor="#FFFFC24B" android:strokeWidth="10" android:strokeLineJoin="round" android:pathData="M300,156 L356,140 L346,198 Z" />
+    </group>
+</vector>
