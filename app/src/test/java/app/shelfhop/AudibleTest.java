@@ -100,4 +100,16 @@ public class AudibleTest {
                         + "&initialCPLaunch=true&isSample=false&overrideLph=false",
                 Market.byCode("uk").playerUrl("B0TEST", "MultiPartBook"));
     }
+
+    @Test
+    public void readsLastPositions() throws Exception {
+        String body = "{\"asin_last_position_heard_annots\":[{\"asin\":\"B0A\",\"last_position_heard\":"
+                + "{\"last_updated\":\"2026-12-14 21:00:00.000\",\"position_ms\":11524000,\"status\":\"Exists\"}},"
+                + "{\"asin\":\"B0B\",\"last_position_heard\":{\"status\":\"DoesNotExist\"}}]}";
+        Map<String, Audible.Position> p = Audible.parsePositions(body);
+        assertEquals(1, p.size());
+        assertEquals(11524000L, p.get("B0A").ms);
+        assertEquals("3:12:04", Audible.clock(11524000L));
+        assertEquals("4:05", Audible.clock(245000L));
+    }
 }

@@ -623,6 +623,7 @@ public class MainActivity extends Activity {
                     : c.percent > 0 ? getString(R.string.percent_done, c.percent) : getString(R.string.not_started);
             TextView label = text(m.flag + " " + m.name + "\n" + progress, 14, false);
             row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            if (!c.finished) showLastPosition(label, c, m.flag + " " + m.name + "\n" + progress);
             Button store = flatButton(getString(R.string.store_page));
             store.setOnClickListener(v -> openUrl(m.storePage(c.asin)));
             row.addView(store);
@@ -647,6 +648,22 @@ public class MainActivity extends Activity {
                 .setPositiveButton(R.string.close, null)
                 .setNeutralButton(R.string.open_audible_app, (d, w) -> openAudibleApp())
                 .show();
+    }
+
+    /** Adds "left off at 3:12:04" from Audible, which knows the spot from every device. */
+    private void showLastPosition(TextView label, Library.Copy c, String base) {
+        new Thread(() -> {
+            try {
+                Audible.Account a = Audible.accountFor(vault.accounts(), c.account);
+                if (a == null) return;
+                Audible.Position p = Audible.lastPositions(a, Market.byCode(c.market),
+                        java.util.Collections.singletonList(c.asin)).get(c.asin);
+                if (p == null || p.ms < 5000) return;
+                ui.post(() -> label.setText(base + "\n" + getString(R.string.left_off_at, Audible.clock(p.ms))));
+            } catch (Exception ignored) {
+                // Offline or no saved spot: keep the percentage only.
+            }
+        }).start();
     }
 
     private void play(Library.Book b, Library.Copy c) {

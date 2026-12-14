@@ -5,14 +5,21 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -39,7 +46,11 @@ public class PlayerActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         web = new WebView(this);
-        setContentView(web);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.addView(buildResumeBar());
+        root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -49,7 +60,12 @@ public class PlayerActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setSupportMultipleWindows(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                armAutoResume();
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
@@ -91,7 +107,91 @@ public class PlayerActivity extends Activity {
         setTitle(title == null ? getString(R.string.app_name) : title);
         PlaybackService.start(this, title);
         String account = intent.getStringExtra(EXTRA_ACCOUNT);
+        resumeBar.setVisibility(View.GONE);
         new Thread(() -> prepareCookies(m, account)).start();
+        new Thread(() -> fetchPosition(m, asin, account)).start();
+    }
+
+    // ---------------------------------------------------------------- resume
+
+    private LinearLayout resumeBar;
+    private TextView resumeText;
+    private long resumeMs;
+
+    private View buildResumeBar() {
+        float dp = getResources().getDisplayMetrics().density;
+        resumeBar = new LinearLayout(this);
+        resumeBar.setOrientation(LinearLayout.HORIZONTAL);
+        resumeBar.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = (int) (12 * dp);
+        resumeBar.setPadding(pad, (int) (4 * dp), (int) (4 * dp), (int) (4 * dp));
+        resumeBar.setBackgroundColor(0x337C5CFF);
+        resumeText = new TextView(this);
+        resumeText.setTextSize(14);
+        resumeBar.addView(resumeText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button jump = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        jump.setText(R.string.jump_there);
+        jump.setAllCaps(false);
+        jump.setTextColor(MainActivity.ACCENT);
+        jump.setMinHeight((int) (48 * dp));
+        jump.setOnClickListener(v -> jump());
+        resumeBar.addView(jump);
+        resumeBar.setVisibility(View.GONE);
+        return resumeBar;
+    }
+
+    /** Asks Audible where this book was left, on any device. */
+    private void fetchPosition(Market m, String asin, String serial) {
+        try {
+            Vault vault = new Vault(this);
+            List<Audible.Account> accounts = vault.accounts();
+            Audible.Account a = Audible.accountFor(accounts, serial);
+            if (a == null) return;
+            Audible.Position p = Audible.lastPositions(a, m, Collections.singletonList(asin)).get(asin);
+            if (p == null || p.ms < 5000) return;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (isFinishing()) return;
+                resumeMs = p.ms;
+                resumeText.setText(getString(R.string.last_position, Audible.clock(p.ms)));
+                resumeBar.setVisibility(View.VISIBLE);
+                armAutoResume();
+            });
+        } catch (Exception ignored) {
+            // No saved position, or Audible didn't answer: the player works as before.
+        }
+    }
+
+    /**
+     * The first time the player starts playing near the beginning, moves it to the spot
+     * Audible saved (from the Audible app or any other device). Only moves forward, and
+     * only if it's more than 30 seconds behind, so a deliberate restart isn't undone twice.
+     */
+    private void armAutoResume() {
+        if (resumeMs < 5000) return;
+        double t = resumeMs / 1000.0;
+        String js = "(function(t){if(window.__shelfhopResume===t)return;window.__shelfhopResume=t;"
+                + "var done=false;document.addEventListener('play',function(e){var a=e.target;"
+                + "if(done||!a||a.currentTime===undefined)return;done=true;"
+                + "if(a.currentTime<t-30){try{a.currentTime=t;}catch(x){}}},true);})(" + t + ")";
+        web.evaluateJavascript(js, null);
+    }
+
+    /**
+     * Moves Audible's player to the saved spot. The player has to be playing (or at least
+     * loaded) for its audio element to exist, so this asks the user to press play first.
+     */
+    private void jump() {
+        double seconds = resumeMs / 1000.0;
+        String js = "(function(t){var n=0;document.querySelectorAll('audio,video').forEach(function(e){"
+                + "try{e.currentTime=t;n++;}catch(x){}});return n;})(" + seconds + ")";
+        web.evaluateJavascript(js, result -> {
+            if ("0".equals(result) || result == null || "null".equals(result)) {
+                Toast.makeText(this, R.string.jump_press_play, Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, getString(R.string.jumped, Audible.clock(resumeMs)), Toast.LENGTH_SHORT).show();
+                resumeBar.setVisibility(View.GONE);
+            }
+        });
     }
 
     /** Signs the web player in with the same account, so it opens straight away. Best effort. */

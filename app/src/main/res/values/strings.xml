@@ -83,6 +83,11 @@
     <!-- Player -->
     <string name="channel_playback">Playing</string>
     <string name="playing_text">Audible player open in ShelfHop. Tap to return.</string>
+    <string name="last_position">Left off at %1$s on Audible. Press play to continue from there.</string>
+    <string name="jump_there">Jump there</string>
+    <string name="jump_press_play">Press play in the player first, then tap Jump there again.</string>
+    <string name="jumped">Moved to %1$s.</string>
+    <string name="left_off_at">Left off at %1$s</string>
     <string name="no_browser">No browser found on this device.</string>
 
     <!-- About -->

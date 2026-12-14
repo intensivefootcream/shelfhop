@@ -311,6 +311,52 @@ final class Audible {
         return items;
     }
 
+    /** Where you last were in a book, as Audible's apps and web player saved it. */
+    static final class Position {
+        long ms;
+        String updated = "";
+    }
+
+    /** Last listening positions for some titles of one store. Missing titles have none saved. */
+    static Map<String, Position> lastPositions(Account a, Market m, List<String> asins) throws IOException {
+        String path = "/1.0/annotations/lastpositions?asins=" + Http.enc(String.join(",", asins));
+        Http.Response r = signedGet(a, m, path);
+        if (r.code != 200) throw new IOException(Http.brief(r));
+        return parsePositions(r.body);
+    }
+
+    static Map<String, Position> parsePositions(String body) throws IOException {
+        Map<String, Position> out = new HashMap<>();
+        try {
+            JSONArray arr = new JSONObject(body).optJSONArray("asin_last_position_heard_annots");
+            if (arr == null) return out;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                JSONObject lp = o.optJSONObject("last_position_heard");
+                if (lp == null || !lp.has("position_ms")) continue;
+                if (!"Exists".equalsIgnoreCase(lp.optString("status", "Exists"))) continue;
+                Position p = new Position();
+                p.ms = lp.optLong("position_ms");
+                p.updated = lp.isNull("last_updated") ? "" : lp.optString("last_updated", "");
+                out.put(o.optString("asin"), p);
+            }
+        } catch (JSONException e) {
+            throw new IOException("Unexpected position answer");
+        }
+        return out;
+    }
+
+    static String clock(long ms) {
+        long s = ms / 1000, h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
+        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, sec) : String.format(Locale.US, "%d:%02d", m, sec);
+    }
+
+    static Account accountFor(List<Account> accounts, String serial) {
+        for (Account a : accounts) if (a.serial.equals(serial)) return a;
+        return accounts.isEmpty() ? null : accounts.get(0);
+    }
+
     static Http.Response signedGet(Account a, Market m, String path) throws IOException {
         return Http.request("GET", m.apiBase() + path, null, null, sign("GET", path, "", a));
     }

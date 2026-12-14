@@ -101,8 +101,9 @@ ShelfHop is not made by or affiliated with Audible or Amazon. Audible has no pub
 - **Search** finds title, author, narrator and series, accents ignored.
 - **Store filter**: all stores, *In more than one store*, or one country.
 - **Sort**: recently bought, title, author and series, or longest first. **Hide finished books** keeps the list short.
-- **Tap a book** for its stores and progress in each. **Play** opens Audible's web player for that store; **Store page** opens the book in that store.
+- **Tap a book** for its stores, progress in each, and where you left off (Audible saves the spot from every device). **Play** opens Audible's web player for that store; **Store page** opens the book in that store.
 - **⋮ menu**: Sync now, Accounts (add a second Amazon login, sign out), Stores to check, Export for the web viewer, and **Play in my browser instead** if you prefer your browser to ShelfHop's built-in player.
+- **Continue where you left off:** if you listened in the Audible app, ShelfHop's player shows *Left off at …* and jumps there when you press play. **Jump there** does it by hand.
 - The library syncs by itself when you open ShelfHop and it's more than 12 hours old.
 
 ## Troubleshooting
@@ -183,6 +184,7 @@ No build step. Serve the `web/` folder with any static server, e.g. `python3 -m 
 | Android 10 to 16 (minSdk 29, targetSdk 35) | Builds and passes offline tests in CI |
 | Real sign-in and library reading against Audible | **Not yet tested on a real device or account** at release time |
 | Audible web player inside the app | **Not yet tested**: it depends on Audible's site working in Android's WebView |
+| Jumping to your last spot | **Not yet tested** on a real book; the spot itself comes from Audible's own saved position |
 | Samsung DeX, large tablets | Layout is a centred column up to 720 dp wide; not yet tried on a device |
 | Web viewer | Tested in headless Chromium at phone and tablet sizes |
 
