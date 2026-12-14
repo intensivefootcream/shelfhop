@@ -2,7 +2,6 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:colorAccent">#7C5CFF</item>
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
     </style>
@@ -10,6 +9,5 @@
     <!-- Sign-in and player pages: a title bar with the page's name. -->
     <style name="WebTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:colorAccent">#7C5CFF</item>
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
 </resources>

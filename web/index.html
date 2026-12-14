@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShelfHop</title>
+<meta name="claude:search" content="ShelfHop web viewer: a searchable list of audiobooks merged from several Audible country stores. Open a library file exported from the ShelfHop Android app, or try sample books, then search, filter by store and open a book in Audible's web player. Like a personal audiobook catalogue or library browser.">
 <meta name="description" content="See all your Audible libraries (US, UK and more) in one list. Opens a library file exported from the ShelfHop Android app. Nothing is uploaded.">
 <meta name="theme-color" content="#7C5CFF">
 <link rel="manifest" href="manifest.webmanifest">
@@ -284,6 +285,16 @@ const drop = $("drop");
 drop.addEventListener("drop", e => readFile(e.dataTransfer.files[0]));
 document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+
+// A cover that can't load (offline, blocked) becomes the letter tile.
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (img.tagName === "IMG" && img.classList.contains("cover")) {
+    const d = document.createElement("div");
+    d.className = "cover"; d.setAttribute("aria-hidden", "true"); d.textContent = "♪";
+    img.replaceWith(d);
+  }
+}, true);
 
 // Made-up books, only to show what the viewer looks like.
 const DEMO = { app: "ShelfHop", format: 1, synced: new Date().toISOString(), books: [
